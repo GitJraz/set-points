@@ -1,0 +1,5 @@
+# Never commit personal data or backups
+seed.js
+*backup*.json
+set-points-*.json
+*.zip

@@ -1,0 +1,517 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="theme-color" content="#f2f5f1" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141a16" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Set Points"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"></head><body>
+<title>Steering Set Points</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  /* Layout: one narrow column — stage chips + tab bar on top, then stacked cards. Same palette and type as the Mills Tank Mixer so the two read as one kit. */
+  :root {
+    --bg: #f2f5f1;
+    --surface: #ffffff;
+    --surface-2: #e9eee9;
+    --fg: #1c231f;
+    --muted: #5f6b65;
+    --line: #d5ddd7;
+    --accent: #2e7a4e;
+    --accent-ink: #ffffff;
+    --accent-soft: #e4f1e8;
+    --ec: #b4621c;
+    --ec-soft: #f8ecdf;
+    --water: #2b6a9c;
+    --water-soft: #e1edf6;
+    --night: #5f4b8b;
+    --night-soft: #ebe6f4;
+    --ok: #2e7a4e;
+    --ok-soft: #e4f1e8;
+    --warn: #b4621c;
+    --warn-soft: #f8ecdf;
+    --bad: #b23a3a;
+    --bad-soft: #f8e3e3;
+    --font-display: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
+    --font-body: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141a16; --surface: #1d2520; --surface-2: #26302a; --fg: #e6ece8; --muted: #98a59d; --line: #2d3832;
+      --accent: #6cc38c; --accent-ink: #0e1a12; --accent-soft: #223b2c;
+      --ec: #e3a059; --ec-soft: #3a2b1b;
+      --water: #6fb0e0; --water-soft: #1d3245;
+      --night: #a994d6; --night-soft: #2c2540;
+      --ok: #6cc38c; --ok-soft: #223b2c;
+      --warn: #e3a059; --warn-soft: #3a2b1b;
+      --bad: #e07a7a; --bad-soft: #3d2222;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141a16; --surface: #1d2520; --surface-2: #26302a; --fg: #e6ece8; --muted: #98a59d; --line: #2d3832;
+    --accent: #6cc38c; --accent-ink: #0e1a12; --accent-soft: #223b2c;
+    --ec: #e3a059; --ec-soft: #3a2b1b;
+    --water: #6fb0e0; --water-soft: #1d3245;
+    --night: #a994d6; --night-soft: #2c2540;
+    --ok: #6cc38c; --ok-soft: #223b2c;
+    --warn: #e3a059; --warn-soft: #3a2b1b;
+    --bad: #e07a7a; --bad-soft: #3d2222;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: var(--font-body); font-size: 16px; line-height: 1.45;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 48px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 16px; }
+  header { display: grid; gap: 6px; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  h1 { font-family: var(--font-display); font-weight: 700; font-size: 38px; line-height: 1; margin: 0; letter-spacing: 0.01em; text-wrap: balance; }
+  h2 { font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.1; margin: 0; letter-spacing: 0.01em; }
+  h3 { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0; }
+  .topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .sync { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  .sync[data-mode="shared"]::before { background: var(--ok); }
+  .sync[data-mode="local"]::before { background: var(--warn); }
+  .sync[data-mode="readonly"]::before { background: var(--muted); }
+
+  .kit { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
+  .kit a { color: var(--accent); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); padding-bottom: 1px; }
+  .kit a:hover, .kit a:focus-visible { border-bottom-color: var(--accent); outline: none; }
+  .stagebar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .stagebar button {
+    font: 600 14px/1 var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 9px 13px; cursor: pointer;
+  }
+  .stagebar button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .stagebar button:focus-visible, .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .tabs { display: grid; grid-template-columns: repeat(6, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .tabs button { font: 600 13px/1 var(--font-body); color: var(--muted); background: transparent; border: 0; padding: 12px 2px; cursor: pointer; min-width: 0; }
+
+  /* Scan */
+  .card.scan { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .scan label.btn { display: inline-block; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .thumbs:empty { display: none; }
+  .thumb { position: relative; width: 72px; height: 72px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--surface-2); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb button { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--fg); color: var(--bg); font: 700 13px/1 var(--font-body); cursor: pointer; }
+  .found { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .found .fl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+  .found .fl .chip { cursor: default; }
+  .found .sw { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .found .sw button { font: 600 12px/1 var(--font-body); background: transparent; color: var(--muted); border: 0; padding: 6px 9px; cursor: pointer; }
+  .found .sw button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .filled { box-shadow: inset 0 0 0 2px var(--accent); }
+
+  /* Garden */
+  input[type="text"], input[type="date"] { font-family: var(--font-body); }
+  .big { font-family: var(--font-display); font-size: 34px; font-weight: 700; line-height: 1; }
+  .big small { font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+  .tlwrap { position: relative; padding: 4px 0; }
+  .tl { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--surface-2); }
+  .tl span { display: block; height: 100%; }
+  .tlwrap .now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--fg); border-radius: 1px; }
+  .st-seedling { background: var(--line); } .st-veg { background: var(--accent); } .st-stretch { background: var(--ec); } .st-bulk { background: var(--water); } .st-ripen { background: var(--night); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+  .note .btn { margin-left: 8px; vertical-align: middle; }
+
+  /* Mixer */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { font: 600 13px/1 var(--font-body); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+  .chips button:hover, .chips button:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+  .opts { display: grid; gap: 8px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+  .check input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--accent); flex: none; }
+  .items { display: grid; }
+  .item { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .item:first-child { border-top: 0; padding-top: 0; }
+  .item .n { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--accent); }
+  .item .name { font-weight: 600; min-width: 0; }
+  .item .per { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+  .item .ml { font-family: var(--font-mono); font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .item .ml small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 3px; font-family: var(--font-body); }
+  .tag { display: inline-block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 2px 6px; margin-left: 6px; vertical-align: middle; }
+  .tag.add { color: var(--muted); background: var(--surface-2); }
+  .target { background: var(--ec-soft); border: 1px solid color-mix(in srgb, var(--ec) 35%, transparent); border-radius: 12px; padding: 12px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .target .lbl { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ec); font-weight: 600; }
+  .target .ecv { font-family: var(--font-mono); font-weight: 700; font-size: 24px; color: var(--ec); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .target .ecv small { font-size: 12px; font-weight: 500; font-family: var(--font-body); }
+  .target p { margin: 0; font-size: 12px; color: var(--muted); grid-column: 1 / -1; }
+  .tablewrap { overflow-x: auto; }
+  table.chart-t { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  table.chart-t th, table.chart-t td { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: right; white-space: nowrap; font-family: var(--font-mono); }
+  table.chart-t th { font-family: var(--font-body); color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+  table.chart-t th:first-child, table.chart-t td:first-child { text-align: left; font-family: var(--font-body); font-weight: 500; position: sticky; left: 0; background: var(--surface); }
+  .tabs button[aria-selected="true"] { color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 12px; }
+  .card.ec { border-color: color-mix(in srgb, var(--ec) 45%, var(--line)); }
+  .card.water { border-color: color-mix(in srgb, var(--water) 45%, var(--line)); }
+  .card.night { border-color: color-mix(in srgb, var(--night) 45%, var(--line)); }
+  .cardhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .steer { font: 600 12px/1 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .steer.gen { background: var(--ec-soft); color: var(--ec); }
+  .goal { color: var(--muted); margin: 0; }
+
+  .rows { display: grid; gap: 0; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 9px 0; border-top: 1px solid var(--line); align-items: baseline; }
+  .row:first-child { border-top: 0; padding-top: 0; }
+  .row .k { font-weight: 500; min-width: 0; }
+  .row .v { font-family: var(--font-mono); font-weight: 700; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .row .v small { font-family: var(--font-body); font-weight: 500; color: var(--muted); font-size: 12px; margin-left: 3px; }
+  .row .s { grid-column: 1 / -1; font-size: 13px; color: var(--muted); margin-top: -2px; }
+  .ghost { color: var(--muted); font-weight: 500; }
+  .ec-val { color: var(--ec); }
+  .water-val { color: var(--water); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; }
+  label.f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 500; min-width: 0; }
+  label.f span.u { font-size: 11px; }
+  input, select, textarea {
+    font: 500 16px/1.2 var(--font-mono); color: var(--fg); background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 10px; width: 100%; min-width: 0; font-variant-numeric: tabular-nums;
+  }
+  select, textarea { font-family: var(--font-body); }
+  textarea { resize: vertical; min-height: 56px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .btn { font: 600 15px/1 var(--font-body); background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 13px 16px; cursor: pointer; }
+  .btn.sec { background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); }
+  .btn.danger { background: var(--bad-soft); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); }
+  .btn.sm { padding: 9px 12px; font-size: 13px; border-radius: 8px; }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .btn:focus-visible, .pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .note { font-size: 13px; color: var(--muted); margin: 0; }
+  .note.warn { color: var(--warn); }
+  .toast { font-size: 13px; color: var(--accent); min-height: 1.2em; }
+
+  .vpd { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+  .vpd .out { display: grid; gap: 2px; text-align: right; }
+  .vpd .out .n { font-family: var(--font-mono); font-size: 28px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .vpd .out .n small { font-size: 12px; font-family: var(--font-body); font-weight: 500; color: var(--muted); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { font: 600 13px/1 var(--font-body); background: transparent; color: var(--muted); border: 0; padding: 9px 12px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  .chip { display: inline-flex; align-items: center; gap: 5px; font: 600 12px/1 var(--font-body); padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); background: var(--surface-2); white-space: nowrap; }
+  .chip.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+  .chip.low, .chip.high { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+  .chip.bad { color: var(--bad); background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+
+  .entries { display: grid; gap: 10px; }
+  .entry { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; }
+  .entry .eh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .entry .eh .d { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+  .entry .eh .st { font-size: 13px; color: var(--muted); }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .m { border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; display: grid; gap: 2px; min-width: 0; border-left-width: 4px; }
+  .m.ok { border-left-color: var(--ok); }
+  .m.low, .m.high { border-left-color: var(--warn); }
+  .m.bad { border-left-color: var(--bad); }
+  .m.none { border-left-color: var(--line); }
+  .m .ml { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m .mv { font-family: var(--font-mono); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .m .mv small { font-family: var(--font-body); font-weight: 500; color: var(--muted); font-size: 11px; }
+  .m .ms { font-size: 11px; font-weight: 600; }
+  .m.ok .ms { color: var(--ok); } .m.low .ms, .m.high .ms { color: var(--warn); } .m.bad .ms { color: var(--bad); } .m.none .ms { color: var(--muted); }
+  .entry .en { font-size: 14px; color: var(--muted); margin: 0; }
+  .entry .ea { display: flex; gap: 6px; justify-content: flex-end; }
+  .empty { border: 1px dashed var(--line); border-radius: 12px; padding: 18px 16px; color: var(--muted); text-align: center; }
+
+  .chart { display: grid; gap: 6px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+  .tgrid { display: grid; grid-template-columns: minmax(0, 1fr) 76px 76px; gap: 6px 8px; align-items: center; font-size: 13px; }
+  .tgrid .th { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .tgrid .tl { min-width: 0; }
+  .tgrid .tl small { display: block; color: var(--muted); font-size: 11px; }
+  .tgrid input { padding: 7px 8px; font-size: 14px; }
+
+  details { border-top: 1px solid var(--line); padding-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  @media (prefers-reduced-motion: no-preference) { .toast { transition: opacity 0.3s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Coco drain-to-waste · One 50 L pot</div>
+    <div class="topline">
+      <h1>Steering Set Points</h1>
+      <span class="sync" id="sync" data-mode="">Connecting…</span>
+    </div>
+    <div class="stagebar" id="stagebar" role="group" aria-label="Current stage"></div>
+  </header>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="today" aria-selected="true" id="tab-today">Today</button>
+    <button role="tab" data-tab="garden" aria-selected="false" id="tab-garden">Garden</button>
+    <button role="tab" data-tab="mixer" aria-selected="false" id="tab-mixer">Mixer</button>
+    <button role="tab" data-tab="log" aria-selected="false" id="tab-log">Log</button>
+    <button role="tab" data-tab="trends" aria-selected="false" id="tab-trends">Trends</button>
+    <button role="tab" data-tab="setup" aria-selected="false" id="tab-setup">Setup</button>
+  </nav>
+
+  <!-- GARDEN -->
+  <section id="view-garden" class="wrap" style="gap:12px" hidden>
+    <div class="card">
+      <div class="cardhead"><h2 id="g-title">No run on the calendar</h2><span class="steer" id="g-steer" hidden></span></div>
+      <div class="big" id="g-big"></div>
+      <p class="goal" id="g-sub"></p>
+      <div class="tlwrap" id="g-bar"></div>
+      <div class="rows" id="g-rows"></div>
+      <div class="actions" id="g-act"></div>
+    </div>
+
+    <form class="card" id="runform" autocomplete="off">
+      <h2>This run</h2>
+      <div class="grid2">
+        <label class="f">Run name<input id="r-name" type="text" placeholder="Run 3"></label>
+        <label class="f">Strain(s)<input id="r-strain" type="text" placeholder="Wedding Cake ×4"></label>
+      </div>
+      <div class="grid3">
+        <label class="f">Start: seed or clone in<input id="r-start" type="date" required></label>
+        <label class="f">Veg feed on <span class="u">optional</span><input id="r-veg" type="date"></label>
+        <label class="f">Flip to 12/12 <span class="u">blank until you do</span><input id="r-flip" type="date"></label>
+      </div>
+      <div class="grid3">
+        <label class="f">Seedling <span class="u">weeks, if no veg date</span><input id="r-seedWk" type="number" inputmode="numeric" step="1" min="0" value="2"></label>
+        <label class="f">Stretch ends <span class="u">after flower wk</span><input id="r-stretchEnd" type="number" inputmode="numeric" step="1" min="1" value="3"></label>
+        <label class="f">Bulk ends <span class="u">after flower wk</span><input id="r-bulkEnd" type="number" inputmode="numeric" step="1" min="1" value="6"></label>
+        <label class="f">Flower length <span class="u">weeks</span><input id="r-flowerWk" type="number" inputmode="numeric" step="1" min="4" value="9"></label>
+        <label class="f">Harvested <span class="u">optional</span><input id="r-harvest" type="date"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="r-auto"><span>Keep the stage chip in step with the calendar. Turn it off to steer by hand.</span></label>
+      <label class="f">Notes<textarea id="r-notes" rows="2" placeholder="Where the plants are, what changed, what to try next run"></textarea></label>
+      <p class="note">Stretch is over when the internodes stop lengthening, usually day 18–21 after the flip. If yours finishes early or late, change the week it ends and the stage follows.</p>
+      <div class="actions">
+        <button class="btn" type="submit" id="r-save">Save run</button>
+        <button class="btn danger sm" type="button" id="r-archive">Harvested: archive this run</button>
+        <span class="toast" id="r-toast"></span>
+      </div>
+    </form>
+
+    <div class="cardhead"><h3>Past runs</h3><span class="ghost" id="g-pastcount"></span></div>
+    <div class="entries" id="g-past"></div>
+  </section>
+
+  <!-- MIXER -->
+  <section id="view-mixer" class="wrap" style="gap:12px" hidden>
+    <div class="card ec">
+      <div class="cardhead"><h2>Tank mixer</h2><span class="ghost" id="mx-weekstage"></span></div>
+      <div class="grid2">
+        <label class="f">Nutrient line<select id="mx-line"></select></label>
+        <label class="f">Week<select id="mx-week"></select></label>
+      </div>
+      <div class="actions" id="mx-calrow" hidden><span class="note" id="mx-caltext"></span><button class="btn sec sm" type="button" id="mx-usecal">Use calendar week</button></div>
+      <label class="f">Tank volume <span class="u">L</span><input id="mx-vol" type="number" inputmode="decimal" min="0.5" max="2000" step="0.5" value="20"></label>
+      <div class="chips" aria-label="Common tank sizes" id="mx-chips">
+        <button type="button" data-vol="5">5 L jug</button><button type="button" data-vol="10">10 L</button><button type="button" data-vol="20">20 L</button><button type="button" data-vol="50">50 L</button><button type="button" data-vol="100">100 L</button>
+      </div>
+      <div class="opts" id="mx-opts"></div>
+      <p class="note" id="mx-linenote"></p>
+    </div>
+
+    <div class="card" aria-live="polite">
+      <div class="cardhead"><h3>Add in this order</h3><span class="ghost" id="mx-forvol"></span></div>
+      <div class="items" id="mx-items"></div>
+      <p class="note" id="mx-weeknote"></p>
+    </div>
+
+    <div class="target">
+      <div><div class="lbl">Chart EC</div><div class="ecv" id="mx-ec-chart">—</div></div>
+      <div><div class="lbl">Stage target, tank</div><div class="ecv" id="mx-ec-stage">—</div></div>
+      <p id="mx-ecnote"></p>
+    </div>
+
+    <details class="card">
+      <summary>Full chart, mL per litre</summary>
+      <div class="tablewrap" id="mx-table"></div>
+      <p class="note" id="mx-source"></p>
+    </details>
+  </section>
+
+  <!-- TODAY -->
+  <section id="view-today" class="wrap" style="gap:12px">
+    <div class="card">
+      <div class="cardhead"><h2 id="t-stage-name">Veg</h2><span class="steer" id="t-steer">Vegetative</span></div>
+      <p class="goal" id="t-goal"></p>
+      <p class="note" id="t-cal" hidden></p>
+      <p class="note warn" id="t-fcwarn" hidden>Field capacity is the 60% worked example, not a measurement. Set your reference pot's FC in Setup before trusting the VWC numbers.</p>
+    </div>
+
+    <div class="card water">
+      <div class="cardhead"><h3>Irrigation</h3><span class="ghost" id="t-lights"></span></div>
+      <div class="rows" id="t-irr"></div>
+    </div>
+
+    <div class="card">
+      <div class="cardhead"><h3>Climate</h3><span class="ghost">leaf offset <span id="t-leafoff"></span></span></div>
+      <div class="rows" id="t-clim"></div>
+    </div>
+
+    <div class="card ec">
+      <div class="cardhead"><h3>Feed</h3><span class="ghost">tap <span id="t-tap"></span> mS/cm</span></div>
+      <div class="rows" id="t-feed"></div>
+      <div class="actions"><button class="btn sec sm" type="button" id="t-tomixer">Mix a tank for this stage</button></div>
+    </div>
+
+    <div class="card">
+      <div class="cardhead"><h3>VPD now</h3>
+        <div class="seg" role="group" aria-label="Lights">
+          <button type="button" id="vpd-on" aria-pressed="true">Lights on</button>
+          <button type="button" id="vpd-off" aria-pressed="false">Lights off</button>
+        </div>
+      </div>
+      <div class="vpd">
+        <label class="f">Air temp <span class="u">°C</span><input id="vpd-t" type="number" inputmode="decimal" step="0.1" value="25"></label>
+        <label class="f">RH <span class="u">%</span><input id="vpd-rh" type="number" inputmode="decimal" step="1" value="65"></label>
+        <div class="out"><div class="n" id="vpd-val">— <small>kPa</small></div><span class="chip" id="vpd-chip">target —</span></div>
+      </div>
+      <p class="note" id="vpd-note"></p>
+    </div>
+  </section>
+
+  <!-- LOG -->
+  <section id="view-log" class="wrap" style="gap:12px" hidden>
+    <div class="card scan" id="scancard" hidden>
+      <div class="cardhead"><h3>Scan a reading</h3><span class="ghost" id="sc-count"></span></div>
+      <p class="note">Photograph the controller screen, the pen, or pick a screenshot. Claude reads the numbers into the form below for you to check before saving. Several images at once is fine: controller plus pen, say.</p>
+      <div class="actions">
+        <label class="btn" for="sc-cam">Camera</label><input id="sc-cam" type="file" accept="image/*" capture="environment" hidden>
+        <label class="btn sec" for="sc-pick">Screenshot or photo</label><input id="sc-pick" type="file" accept="image/*" multiple hidden>
+      </div>
+      <div class="thumbs" id="sc-thumbs"></div>
+      <div class="actions" id="sc-act" hidden>
+        <button class="btn" type="button" id="sc-read">Read the numbers</button>
+        <button class="btn sec sm" type="button" id="sc-clear">Clear images</button>
+        <button class="btn sec sm" type="button" id="sc-stop" hidden>Stop</button>
+        <span class="toast" id="sc-toast"></span>
+      </div>
+      <div class="found" id="sc-found" hidden></div>
+    </div>
+    <form class="card" id="logform" autocomplete="off">
+      <div class="cardhead"><h2 id="log-title">Log today</h2><span class="ghost" id="log-fcref"></span></div>
+      <div class="grid2">
+        <label class="f">Date<input id="l-date" type="date" required></label>
+        <label class="f">Stage<select id="l-stage"></select></label>
+      </div>
+      <h3>Root zone</h3>
+      <div class="grid3">
+        <label class="f">VWC at lights-on <span class="u">%</span><input id="l-vwcLo" type="number" inputmode="decimal" step="0.1" placeholder="48"></label>
+        <label class="f">VWC after P1 <span class="u">%</span><input id="l-vwcHi" type="number" inputmode="decimal" step="0.1" placeholder="60"></label>
+        <label class="f">Substrate <span class="u">°C</span><input id="l-subT" type="number" inputmode="decimal" step="0.1" placeholder="21"></label>
+        <label class="f">Tank EC <span class="u">mS/cm</span><input id="l-tankEC" type="number" inputmode="decimal" step="0.01" placeholder="1.8"></label>
+        <label class="f">Feed pH <span class="u">tank</span><input id="l-feedPh" type="number" inputmode="decimal" step="0.01" placeholder="5.9"></label>
+        <label class="f">Runoff EC <span class="u">mS/cm</span><input id="l-runoffEC" type="number" inputmode="decimal" step="0.01" placeholder="2.1"></label>
+        <label class="f">Runoff <span class="u">%</span><input id="l-runoffPct" type="number" inputmode="decimal" step="1" placeholder="15"></label>
+        <label class="f">Shots <span class="u">per day</span><input id="l-shots" type="number" inputmode="numeric" step="1" placeholder="8"></label>
+        <label class="f">Water <span class="u">L / pot</span><input id="l-litres" type="number" inputmode="decimal" step="0.1" placeholder="3"></label>
+        <label class="f">Runoff pH<input id="l-ph" type="number" inputmode="decimal" step="0.01" placeholder="6.0"></label>
+      </div>
+      <h3>Climate</h3>
+      <div class="grid3">
+        <label class="f">Day temp <span class="u">°C</span><input id="l-dayT" type="number" inputmode="decimal" step="0.1" placeholder="26"></label>
+        <label class="f">Day RH <span class="u">%</span><input id="l-dayRH" type="number" inputmode="decimal" step="1" placeholder="62"></label>
+        <label class="f">Night temp <span class="u">°C</span><input id="l-nightT" type="number" inputmode="decimal" step="0.1" placeholder="22"></label>
+        <label class="f">Night RH <span class="u">%</span><input id="l-nightRH" type="number" inputmode="decimal" step="1" placeholder="68"></label>
+      </div>
+      <label class="f">Notes — levers moved, registration, anything odd<textarea id="l-note" rows="2"></textarea></label>
+      <div class="actions">
+        <button class="btn" type="submit" id="l-save">Save entry</button>
+        <button class="btn sec" type="button" id="l-clear">Clear</button>
+        <span class="toast" id="l-toast"></span>
+      </div>
+    </form>
+    <div class="cardhead"><h3>Entries</h3><span class="ghost" id="log-count"></span></div>
+    <div class="entries" id="entries"></div>
+  </section>
+
+  <!-- TRENDS -->
+  <section id="view-trends" class="wrap" style="gap:12px" hidden>
+    <div class="actions">
+      <div class="seg" role="group" aria-label="Range">
+        <button type="button" data-range="14" aria-pressed="true">14 d</button>
+        <button type="button" data-range="30" aria-pressed="false">30 d</button>
+        <button type="button" data-range="0" aria-pressed="false">All</button>
+      </div>
+    </div>
+    <div class="card water chart">
+      <div class="cardhead"><h3>Dryback</h3><span class="ghost">VWC %</span></div>
+      <div id="ch-vwc"></div>
+      <div class="legend"><span><i style="background:var(--water)"></i>Lights-on</span><span><i style="background:var(--muted)"></i>After P1</span><span><i style="background:var(--water-soft);border:1px solid var(--water)"></i>Target band</span><span>— FC</span></div>
+    </div>
+    <div class="card ec chart">
+      <div class="cardhead"><h3>Runoff EC ÷ tank EC</h3><span class="ghost">×</span></div>
+      <div id="ch-ec"></div>
+      <div class="legend"><span><i style="background:var(--ec)"></i>Ratio</span><span><i style="background:var(--ec-soft);border:1px solid var(--ec)"></i>Target band</span></div>
+    </div>
+    <div class="card chart">
+      <div class="cardhead"><h3>VPD</h3><span class="ghost">kPa, leaf</span></div>
+      <div id="ch-vpd"></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Lights on</span><span><i style="background:var(--night)"></i>Lights off</span><span>bands per entry's stage</span></div>
+    </div>
+  </section>
+
+  <!-- SETUP -->
+  <section id="view-setup" class="wrap" style="gap:12px" hidden>
+    <form class="card" id="setupform" autocomplete="off">
+      <h2>Pots and sensors</h2>
+      <div class="grid3">
+        <label class="f">Pot volume <span class="u">L</span><input id="s-potL" type="number" inputmode="decimal" step="0.5" value="15"></label>
+        <label class="f">Reference pot<select id="s-refPot"><option value="0">Pot 1</option><option value="1">Pot 2</option><option value="2">Pot 3</option><option value="3">Pot 4</option></select></label>
+        <label class="f">Rewet point <span class="u">% VWC</span><input id="s-rewet" type="number" inputmode="decimal" step="1" value="28"></label>
+      </div>
+      <h3>Field capacity, measured per pot <span class="u">% VWC</span></h3>
+      <div class="grid3">
+        <label class="f">Pot 1<input id="s-fc0" type="number" inputmode="decimal" step="0.1" placeholder="60"></label>
+        <label class="f">Pot 2<input id="s-fc1" type="number" inputmode="decimal" step="0.1" placeholder="60"></label>
+        <label class="f">Pot 3<input id="s-fc2" type="number" inputmode="decimal" step="0.1" placeholder="60"></label>
+        <label class="f">Pot 4<input id="s-fc3" type="number" inputmode="decimal" step="0.1" placeholder="60"></label>
+      </div>
+      <p class="note">Saturate to steady runoff, wait 30–60 min, read the sensor. Pots more than 2–3 points apart means packing, sensor depth or emitters differ.</p>
+      <h3>Emitter flow, jugged for 60 s <span class="u">mL/min per pot</span></h3>
+      <div class="grid3">
+        <label class="f">Pot 1<input id="s-flow0" type="number" inputmode="decimal" step="1" placeholder="67"></label>
+        <label class="f">Pot 2<input id="s-flow1" type="number" inputmode="decimal" step="1" placeholder="67"></label>
+        <label class="f">Pot 3<input id="s-flow2" type="number" inputmode="decimal" step="1" placeholder="67"></label>
+        <label class="f">Pot 4<input id="s-flow3" type="number" inputmode="decimal" step="1" placeholder="67"></label>
+      </div>
+      <h3>Lights, water, limits</h3>
+      <div class="grid3">
+        <label class="f">Lights on<input id="s-lightsOn" type="time" value="06:00"></label>
+        <label class="f">Photoperiod <span class="u">h (blank = stage default)</span><input id="s-photo" type="number" inputmode="numeric" step="1" placeholder="18 / 12"></label>
+        <label class="f">Tap EC <span class="u">mS/cm</span><input id="s-tapEC" type="number" inputmode="decimal" step="0.01" value="0.2"></label>
+        <label class="f">Leaf offset, day <span class="u">°C</span><input id="s-leafOff" type="number" inputmode="decimal" step="0.5" value="-1.5"></label>
+        <label class="f">Hard cap <span class="u">L / pot / day</span><input id="s-cap" type="number" inputmode="decimal" step="0.5" value="5"></label>
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit" id="s-save">Save setup</button>
+        <span class="toast" id="s-toast"></span>
+      </div>
+    </form>
+
+    <form class="card" id="targetform" autocomplete="off">
+      <div class="cardhead"><h2>Stage targets</h2><select id="tg-stage" style="width:auto"></select></div>
+      <p class="note">Starting points from the cheat sheet. Edit a band here when you've steered off it on purpose; the Log grades against whatever is saved.</p>
+      <div class="tgrid" id="tgrid"></div>
+      <div class="actions">
+        <button class="btn" type="submit" id="tg-save">Save targets</button>
+        <button class="btn sec" type="button" id="tg-reset">Reset this stage</button>
+        <span class="toast" id="tg-toast"></span>
+      </div>
+    </form>
+
+    <div class="card">
+      <h3>Reading the grades</h3>
+      <p class="note">Dryback is points below your reference pot's FC. "Under floor" means the pot went below the stage floor overnight; below the rewet point coco channels. Runoff EC ratio above 2× is accumulation, not steering. VPD is leaf VPD: day offset applied with lights on, 0 with lights off.</p>
+    </div>
+  </section>
+</div>
+
+<script src="boot.js"></script>
+
+</body></html>

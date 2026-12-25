@@ -1,0 +1,64 @@
+/* node_modules/@fontsource/barlow/latin-400.css */
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("./barlow-latin-400-normal-NENW7MY5.woff2") format("woff2"), url("./barlow-latin-400-normal-NP6ENZ2E.woff") format("woff");
+}
+
+/* node_modules/@fontsource/barlow/latin-500.css */
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("./barlow-latin-500-normal-XG5KS5C2.woff2") format("woff2"), url("./barlow-latin-500-normal-HZFCIMMG.woff") format("woff");
+}
+
+/* node_modules/@fontsource/barlow/latin-600.css */
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("./barlow-latin-600-normal-APFZWJSU.woff2") format("woff2"), url("./barlow-latin-600-normal-IMDL24A2.woff") format("woff");
+}
+
+/* node_modules/@fontsource/barlow-condensed/latin-600.css */
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("./barlow-condensed-latin-600-normal-WUDKPSWC.woff2") format("woff2"), url("./barlow-condensed-latin-600-normal-UCXK75QA.woff") format("woff");
+}
+
+/* node_modules/@fontsource/barlow-condensed/latin-700.css */
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("./barlow-condensed-latin-700-normal-5GARACM4.woff2") format("woff2"), url("./barlow-condensed-latin-700-normal-63GBER45.woff") format("woff");
+}
+
+/* node_modules/@fontsource/jetbrains-mono/latin-500.css */
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("./jetbrains-mono-latin-500-normal-V4XIP5OW.woff2") format("woff2"), url("./jetbrains-mono-latin-500-normal-ETEQEOVZ.woff") format("woff");
+}
+
+/* node_modules/@fontsource/jetbrains-mono/latin-700.css */
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("./jetbrains-mono-latin-700-normal-SVC2HUP4.woff2") format("woff2"), url("./jetbrains-mono-latin-700-normal-ZFEEZXV6.woff") format("woff");
+}
+
+/* src/fonts.css */
